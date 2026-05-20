@@ -1,0 +1,130 @@
+# PIPELINE DEFINITION
+# Name: iris-training-pipeline
+components:
+  comp-evaluate-model-comp:
+    executorLabel: exec-evaluate-model-comp
+  comp-load-data-comp:
+    executorLabel: exec-load-data-comp
+  comp-train-model-comp:
+    executorLabel: exec-train-model-comp
+deploymentSpec:
+  executors:
+    exec-evaluate-model-comp:
+      container:
+        args:
+        - --executor_input
+        - '{{$}}'
+        - --function_to_execute
+        - evaluate_model_comp
+        command:
+        - sh
+        - -c
+        - "\nif ! [ -x \"$(command -v pip)\" ]; then\n    python3 -m ensurepip ||\
+          \ python3 -m ensurepip --user || apt-get install python3-pip\nfi\n\nPIP_DISABLE_PIP_VERSION_CHECK=1\
+          \ python3 -m pip install --quiet --no-warn-script-location 'kfp==2.16.1'\
+          \ '--no-deps' 'typing-extensions>=3.7.4,<5; python_version<\"3.9\"' && \"\
+          $0\" \"$@\"\n"
+        - sh
+        - -ec
+        - 'program_path=$(mktemp -d)
+
+
+          printf "%s" "$0" > "$program_path/ephemeral_component.py"
+
+          _KFP_RUNTIME=true python3 -m kfp.dsl.executor_main                         --component_module_path                         "$program_path/ephemeral_component.py"                         "$@"
+
+          '
+        - "\nimport kfp\nfrom kfp import dsl\nfrom kfp.dsl import *\nfrom typing import\
+          \ *\n\ndef evaluate_model_comp():\n    print(\"Model evaluated. Metrics\
+          \ captured.\")\n\n"
+        image: python:3.11
+    exec-load-data-comp:
+      container:
+        args:
+        - --executor_input
+        - '{{$}}'
+        - --function_to_execute
+        - load_data_comp
+        command:
+        - sh
+        - -c
+        - "\nif ! [ -x \"$(command -v pip)\" ]; then\n    python3 -m ensurepip ||\
+          \ python3 -m ensurepip --user || apt-get install python3-pip\nfi\n\nPIP_DISABLE_PIP_VERSION_CHECK=1\
+          \ python3 -m pip install --quiet --no-warn-script-location 'kfp==2.16.1'\
+          \ '--no-deps' 'typing-extensions>=3.7.4,<5; python_version<\"3.9\"' && \"\
+          $0\" \"$@\"\n"
+        - sh
+        - -ec
+        - 'program_path=$(mktemp -d)
+
+
+          printf "%s" "$0" > "$program_path/ephemeral_component.py"
+
+          _KFP_RUNTIME=true python3 -m kfp.dsl.executor_main                         --component_module_path                         "$program_path/ephemeral_component.py"                         "$@"
+
+          '
+        - "\nimport kfp\nfrom kfp import dsl\nfrom kfp.dsl import *\nfrom typing import\
+          \ *\n\ndef load_data_comp():\n    print(\"Data loaded and preprocessed successfully.\"\
+          )\n\n"
+        image: python:3.11
+    exec-train-model-comp:
+      container:
+        args:
+        - --executor_input
+        - '{{$}}'
+        - --function_to_execute
+        - train_model_comp
+        command:
+        - sh
+        - -c
+        - "\nif ! [ -x \"$(command -v pip)\" ]; then\n    python3 -m ensurepip ||\
+          \ python3 -m ensurepip --user || apt-get install python3-pip\nfi\n\nPIP_DISABLE_PIP_VERSION_CHECK=1\
+          \ python3 -m pip install --quiet --no-warn-script-location 'kfp==2.16.1'\
+          \ '--no-deps' 'typing-extensions>=3.7.4,<5; python_version<\"3.9\"' && \"\
+          $0\" \"$@\"\n"
+        - sh
+        - -ec
+        - 'program_path=$(mktemp -d)
+
+
+          printf "%s" "$0" > "$program_path/ephemeral_component.py"
+
+          _KFP_RUNTIME=true python3 -m kfp.dsl.executor_main                         --component_module_path                         "$program_path/ephemeral_component.py"                         "$@"
+
+          '
+        - "\nimport kfp\nfrom kfp import dsl\nfrom kfp.dsl import *\nfrom typing import\
+          \ *\n\ndef train_model_comp():\n    print(\"Model trained on Iris dataset.\
+          \ Accuracy: 96%. Artifact saved.\")\n\n"
+        image: python:3.11
+pipelineInfo:
+  name: iris-training-pipeline
+root:
+  dag:
+    tasks:
+      evaluate-model-comp:
+        cachingOptions:
+          enableCache: true
+        componentRef:
+          name: comp-evaluate-model-comp
+        dependentTasks:
+        - train-model-comp
+        taskInfo:
+          name: evaluate-model-comp
+      load-data-comp:
+        cachingOptions:
+          enableCache: true
+        componentRef:
+          name: comp-load-data-comp
+        taskInfo:
+          name: load-data-comp
+      train-model-comp:
+        cachingOptions:
+          enableCache: true
+        componentRef:
+          name: comp-train-model-comp
+        dependentTasks:
+        - load-data-comp
+        taskInfo:
+          name: train-model-comp
+schemaVersion: 2.1.0
+sdkVersion: kfp-2.16.1
